@@ -1,7 +1,7 @@
 // spill. front-end — no trackers, no analytics, no cookies.
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-const LABEL = { crush: 'Crush', tea: 'Tea', rant: 'Rant', shoutout: 'Shoutout' };
+const LABEL = { confession: 'Confession', crush: 'Crush', tea: 'Tea', rant: 'Rant', shoutout: 'Shoutout' };
 const MAX_WORDS = 1000;
 const words = (t) => (t.match(/\S+/g) || []).length;
 const EMOJI = { fire: '🔥', cry: '😭', skull: '💀', heart: '❤️' };
@@ -13,7 +13,22 @@ const store = {
 let reacted = store.get('spill_reacted', {});
 let state = { cat: '', sort: 'new', oldest: null, latest: '' };
 let isAdmin = false;
-let category = 'crush';
+let category = 'confession';
+
+// A random key that lives only in this browser. The server mixes it with each
+// post's code, so you're recognisable as "OP" in your own thread but can't be
+// followed from post to post.
+const myKey = (() => {
+  try {
+    let k = localStorage.getItem('spill_key');
+    if (!k || !/^[A-Za-z0-9_-]{20,64}$/.test(k)) {
+      const b = new Uint8Array(24); crypto.getRandomValues(b);
+      k = btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      localStorage.setItem('spill_key', k);
+    }
+    return k;
+  } catch { return ''; }
+})();
 
 function ago(ts) {
   const m = Math.round((Date.now() - ts) / 6e4);
@@ -36,6 +51,7 @@ function card(c) {
   const time = document.createElement('span'); time.className = 'time'; time.textContent = ago(c.created_at);
   meta.append(cl);
   if (c.pinned) { const pin = document.createElement('span'); pin.className = 'pin-l'; pin.textContent = 'Pinned'; meta.append(pin); }
+  if (c.mine) { const me = document.createElement('span'); me.className = 'mine-l'; me.textContent = 'Your post'; meta.append(me); }
   meta.append(time);
 
   const p = document.createElement('p');
@@ -88,12 +104,20 @@ function card(c) {
 
 function commentEl(k) {
   const d = document.createElement('div');
-  d.className = 'cmt' + (k.admin ? ' admin' : '');
+  d.className = 'cmt' + (k.admin ? ' admin' : k.op ? ' op' : '');
   const who = document.createElement('div'); who.className = 'cmt-who';
-  const name = document.createElement('span'); name.textContent = k.admin ? 'the admin dude' : 'anonymous';
-  if (k.admin) name.className = 'admin-badge';
+  const name = document.createElement('span');
+  if (k.admin) { name.className = 'admin-badge'; name.textContent = 'the admin dude'; }
+  else if (k.op) { name.className = 'op-badge'; name.textContent = 'OP'; name.title = 'The person who posted this'; }
+  else {
+    name.className = 'nick';
+    const dot = document.createElement('i'); dot.style.background = `hsl(${k.hue || 0} 65% 60%)`;
+    name.append(dot, document.createTextNode(k.name || 'anonymous'));
+  }
+  who.append(name);
+  if (k.mine && !k.admin) { const you = document.createElement('span'); you.className = 'you-l'; you.textContent = '(you)'; who.append(you); }
   const t = document.createElement('span'); t.className = 'cmt-time'; t.textContent = ago(k.created_at);
-  who.append(name, t);
+  who.append(t);
   const b = document.createElement('p'); b.className = 'cmt-body'; b.textContent = k.body;
   d.append(who, b);
   return d;
@@ -106,7 +130,7 @@ async function openThread(c, thread, setCount) {
   const form = document.createElement('form'); form.className = 'cmt-form';
   const input = document.createElement('textarea');
   input.rows = 1; input.maxLength = 2500;
-  input.placeholder = isAdmin ? 'Comment as the admin dude…' : 'Add an anonymous comment…';
+  input.placeholder = isAdmin ? 'Comment as the admin dude…' : c.mine ? 'Reply as OP…' : 'Add an anonymous comment…';
   const send = document.createElement('button'); send.className = 'post small'; send.type = 'submit'; send.textContent = 'Reply';
   const msg = document.createElement('p'); msg.className = 'toast'; msg.hidden = true;
   form.append(input, send);
@@ -191,7 +215,8 @@ async function react(id, k, btn, e) {
 }
 
 async function api(url, body) {
-  const res = await fetch(url, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {});
+  const headers = myKey ? { 'x-spill-key': myKey } : {};
+  const res = await fetch(url, body ? { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify(body) } : { headers });
   const data = await res.json().catch(() => ({}));
   return { ok: res.ok, status: res.status, data };
 }

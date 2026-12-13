@@ -13,6 +13,7 @@
   --accent-dark: #9E7A2E;
   --accent-soft: #F4E9CE;
   --header: rgba(250, 245, 234, .9);
+  --confession: #9C2F45; --confession-soft: #F6E1E4;
   --crush: #B5466E;    --crush-soft: #F7E4EB;
   --tea: #A57A1F;      --tea-soft: #F5EBD2;
   --rant: #6E4FA0;     --rant-soft: #ECE5F6;
@@ -39,6 +40,7 @@
   --accent-dark: #E2C285;
   --accent-soft: #2E2438;
   --header: rgba(18, 12, 27, .88);
+  --confession: #F0919E; --confession-soft: #3D1A22;
   --crush: #E88FAF;    --crush-soft: #3A1E31;
   --tea: #E2C285;      --tea-soft: #352A1C;
   --rant: #B79BEA;     --rant-soft: #2C2145;
@@ -89,6 +91,7 @@ button { cursor: pointer; }
 .composer-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 12px; margin-top: 6px; }
 .cats { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
 .cat { --c: var(--muted); --s: var(--bg); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 13px; color: var(--muted); font-weight: 500; }
+.cat[data-cat="confession"] { --c: var(--confession); --s: var(--confession-soft); }
 .cat[data-cat="crush"] { --c: var(--crush); --s: var(--crush-soft); }
 .cat[data-cat="tea"] { --c: var(--tea); --s: var(--tea-soft); }
 .cat[data-cat="rant"] { --c: var(--rant); --s: var(--rant-soft); }
@@ -121,6 +124,7 @@ button { cursor: pointer; }
 /* feed */
 .feed { display: grid; gap: 12px; }
 .note { --c: var(--muted); --s: var(--bg); background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px 14px; position: relative; }
+.note.confession { --c: var(--confession); --s: var(--confession-soft); }
 .note.crush { --c: var(--crush); --s: var(--crush-soft); }
 .note.tea { --c: var(--tea); --s: var(--tea-soft); }
 .note.rant { --c: var(--rant); --s: var(--rant-soft); }
@@ -159,6 +163,12 @@ button { cursor: pointer; }
 .cmt-empty { margin: 0; color: var(--muted); font-size: 14px; }
 .admin-badge { color: var(--gold); font-weight: 700; letter-spacing: .02em; }
 .admin-badge::before { content: '★ '; }
+.op-badge { background: var(--rule); color: #fff; font-weight: 700; font-size: 11px; letter-spacing: .06em; padding: 1px 7px; border-radius: 999px; }
+.cmt.op { box-shadow: inset 3px 0 0 var(--rule); }
+.nick { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--ink); opacity: .85; }
+.nick i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.you-l { color: var(--muted); font-size: 11px; }
+.mine-l { color: var(--rule); font-weight: 600; font-size: 12px; }
 .cmt-form { display: flex; gap: 8px; align-items: flex-end; margin-top: 10px; }
 .cmt-form textarea { flex: 1; resize: none; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; outline: 0; font: 15px/1.4 var(--sans); max-height: 200px; }
 .cmt-form textarea:focus { border-color: var(--gold); }

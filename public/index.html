@@ -40,7 +40,8 @@
       <input type="text" name="website" id="website" class="hp" tabindex="-1" aria-hidden="true">
       <div class="composer-bar">
         <div class="cats" role="radiogroup" aria-label="Category">
-          <button type="button" class="cat on" data-cat="crush">Crush</button>
+          <button type="button" class="cat on" data-cat="confession">Confession</button>
+          <button type="button" class="cat" data-cat="crush">Crush</button>
           <button type="button" class="cat" data-cat="tea">Tea</button>
           <button type="button" class="cat" data-cat="rant">Rant</button>
           <button type="button" class="cat" data-cat="shoutout">Shoutout</button>
@@ -48,13 +49,14 @@
         <span class="count" id="count">0 / 1000 words</span>
         <button class="post" id="send" type="submit">Post</button>
       </div>
-      <p class="hint">Press Enter to post · Shift + Enter for a new line · Nothing about you is saved</p>
+      <p class="hint">Press Enter to post · Shift + Enter for a new line · You’ll show as <b>OP</b> if you reply to your own post</p>
       <p class="toast" id="toast" role="status" hidden></p>
     </form>
 
     <nav class="filters">
       <div class="chips" id="filters">
         <button class="chip on" data-f="">All</button>
+        <button class="chip" data-f="confession">Confession</button>
         <button class="chip" data-f="crush">Crush</button>
         <button class="chip" data-f="tea">Tea</button>
         <button class="chip" data-f="rant">Rant</button>
@@ -90,7 +92,8 @@
   <dialog id="rules">
     <h2>The rules</h2>
     <ol>
-      <li>Crushes, tea, rants and shoutouts all welcome.</li>
+      <li>Confessions, crushes, tea, rants and shoutouts all welcome.</li>
+      <li>In comments everyone gets a random nickname for that post only. The person who posted shows as OP.</li>
       <li>First names or initials only. No full names, @handles or phone numbers.</li>
       <li>Flirty is fine. Explicit isn’t.</li>
       <li>No bullying, threats or hate.</li>

@@ -17,6 +17,7 @@ const { q, one, getSetting, setSetting, allSettings, prune } = require('./lib/db
 const { moderate, fingerprint } = require('./lib/moderation');
 const { sendConfirmation, maybeSendDigest } = require('./lib/mailer');
 const sec = require('./lib/security');
+const { alias } = require('./lib/alias');
 
 let waitUntil = (p) => p.catch((e) => console.error(e));
 try { const vf = require('@vercel/functions'); if (process.env.VERCEL) waitUntil = (p) => vf.waitUntil(p.catch((e) => console.error(e))); } catch {}
@@ -27,7 +28,7 @@ app.set('trust proxy', true); // Vercel puts the visitor IP in x-forwarded-for
 app.use(sec.headers);
 app.use(express.json({ limit: '32kb' }));
 
-const CATEGORIES = ['crush', 'tea', 'rant', 'shoutout'];
+const CATEGORIES = ['confession', 'crush', 'tea', 'rant', 'shoutout'];
 const REACTIONS = { fire: 'r_fire', cry: 'r_cry', skull: 'r_skull', heart: 'r_heart' };
 const MAX_WORDS = 1000;
 const MAX_LEN = 7000; // characters, safety cap (~1000 words)
@@ -37,13 +38,24 @@ const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).cat
 
 // What the public sees. "id" is a random code, never the real number.
 const COLS = `c.*, (SELECT COUNT(*)::int FROM comments k WHERE k.confession_id = c.id AND k.status = 'live') AS n_comments`;
-const pub = (c) => ({
+const pub = (c, key) => ({
   id: c.slug, body: c.body, category: c.category, created_at: Number(c.created_at), pinned: !!c.pinned,
+  mine: !!(key && c.author_tag && tagFor(key, c.slug) === c.author_tag),
   comments: c.n_comments || 0,
   reactions: { fire: c.r_fire, cry: c.r_cry, skull: c.r_skull, heart: c.r_heart },
 });
 const newSlug = () => crypto.randomBytes(9).toString('base64url');
-const bySlug = (slug) => one("SELECT id FROM confessions WHERE slug=$1 AND status='live'", [String(slug || '').slice(0, 40)]);
+
+// Each browser keeps a random key (made on the visitor's device, never stored here).
+// For every post we mix it with that post's code and keep only the scrambled
+// result, so the same person is recognisable inside ONE thread but can't be
+// linked across different posts.
+function viewerKey(req) {
+  const k = String(req.get('x-spill-key') || '');
+  return /^[A-Za-z0-9_-]{20,64}$/.test(k) ? k : null;
+}
+const tagFor = (key, slug) => (key ? sec.hmac(process.env.SESSION_SECRET, `author|${key}|${slug}`) : null);
+const bySlug = (slug) => one("SELECT id, slug, author_tag FROM confessions WHERE slug=$1 AND status='live'", [String(slug || '').slice(0, 40)]);
 
 // ---------------- Public API ----------------
 app.get('/api/confessions', wrap(async (req, res) => {
@@ -65,12 +77,13 @@ app.get('/api/confessions', wrap(async (req, res) => {
   const first = sort === 'new' && before === 2e9 && !cat;
   const pinned = first ? await q(`SELECT ${COLS} FROM confessions c WHERE c.status='live' AND c.pinned=1 ORDER BY c.id DESC LIMIT 3`) : [];
   const items = sort === 'new' && !cat ? rows.filter((r) => !r.pinned) : rows;
-  res.json({ pinned: pinned.map(pub), items: items.map(pub), cursor: rows.length ? rows[rows.length - 1].slug : null, full: rows.length === 30 });
+  const key = viewerKey(req);
+  res.json({ pinned: pinned.map((c) => pub(c, key)), items: items.map((c) => pub(c, key)), cursor: rows.length ? rows[rows.length - 1].slug : null, full: rows.length === 30 });
 }));
 
 app.get('/api/confessions/:slug', wrap(async (req, res) => {
   const c = await one(`SELECT ${COLS} FROM confessions c WHERE c.slug=$1 AND c.status='live'`, [String(req.params.slug).slice(0, 40)]);
-  return c ? res.json(pub(c)) : res.status(404).json({ error: 'Not found' });
+  return c ? res.json(pub(c, viewerKey(req))) : res.status(404).json({ error: 'Not found' });
 }));
 
 app.get('/api/meta', wrap(async (req, res) => {
@@ -99,8 +112,9 @@ app.post('/api/confessions', sec.limit('post', Number(process.env.POST_LIMIT || 
     ? { status: 'rejected', reason: 'duplicate', message: 'That one was already posted.' }
     : await moderate(body, settings);
   if (!dup) {
-    await q('INSERT INTO confessions(body, category, status, mod_reason, h, created_at, slug) VALUES($1,$2,$3,$4,$5,$6,$7)',
-      [body, category, result.status, result.reason, h, round5(), newSlug()]);
+    const slug = newSlug();
+    await q('INSERT INTO confessions(body, category, status, mod_reason, h, created_at, slug, author_tag) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',
+      [body, category, result.status, result.reason, h, round5(), slug, tagFor(viewerKey(req), slug)]);
   }
   res.status(result.status === 'rejected' ? 422 : 200).json({ status: result.status, message: result.message, support: !!result.support });
 }));
@@ -128,13 +142,22 @@ app.post('/api/confessions/:slug/report', sec.limit('report', 10, 36e5), wrap(as
 
 // ---- Comments ----
 const MAX_COMMENT_WORDS = 300;
-const pubComment = (k) => ({ body: k.body, admin: !!k.is_admin, created_at: Number(k.created_at) });
+function pubComment(k, opTag, viewerTag) {
+  const op = !!(k.author_tag && opTag && k.author_tag === opTag);
+  const a = alias(k.author_tag || `comment-${k.id}`);
+  return {
+    body: k.body, created_at: Number(k.created_at), admin: !!k.is_admin, op,
+    name: k.is_admin ? 'the admin dude' : op ? 'OP' : a.name, hue: a.hue,
+    mine: !!(viewerTag && k.author_tag === viewerTag),
+  };
+}
 
 app.get('/api/confessions/:slug/comments', wrap(async (req, res) => {
   const c = await bySlug(req.params.slug);
   if (!c) return res.status(404).json({ error: 'Not found' });
   const rows = await q("SELECT * FROM comments WHERE confession_id=$1 AND status='live' ORDER BY id ASC LIMIT 300", [c.id]);
-  res.json(rows.map(pubComment));
+  const me = tagFor(viewerKey(req), c.slug);
+  res.json(rows.map((k) => pubComment(k, c.author_tag, me)));
 }));
 
 app.post('/api/confessions/:slug/comments', sec.limit('comment', 10, 10 * 6e4), wrap(async (req, res) => {
@@ -151,8 +174,8 @@ app.post('/api/confessions/:slug/comments', sec.limit('comment', 10, 10 * 6e4), 
     ? { status: 'live', reason: 'admin', message: 'Posted as the admin dude.' }
     : await moderate(body, settings);
   if (result.status === 'live' && !admin) result.message = 'Comment posted.';
-  await q('INSERT INTO comments(confession_id, body, is_admin, status, mod_reason, created_at) VALUES($1,$2,$3,$4,$5,$6)',
-    [c.id, body, admin ? 1 : 0, result.status, result.reason, round5()]);
+  await q('INSERT INTO comments(confession_id, body, is_admin, status, mod_reason, created_at, author_tag) VALUES($1,$2,$3,$4,$5,$6,$7)',
+    [c.id, body, admin ? 1 : 0, result.status, result.reason, round5(), tagFor(viewerKey(req), c.slug)]);
   res.status(result.status === 'rejected' ? 422 : 200).json({ status: result.status, message: result.message, admin });
 }));
 
