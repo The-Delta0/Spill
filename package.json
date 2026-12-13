@@ -16,7 +16,8 @@
     "@electric-sql/pglite": "^0.6.3",
     "@neondatabase/serverless": "^1.2.2",
     "@vercel/functions": "^4.0.0",
-    "express": "^4.21.2"
+    "express": "^4.21.2",
+    "nodemailer": "^10.6.6"
   },
   "type": "commonjs"
 }

@@ -204,7 +204,7 @@ app.get('/api/admin/stats', sec.requireAdmin, wrap(async (req, res) => {
     COUNT(*) FILTER (WHERE status='rejected')::int AS rejected,
     COUNT(*) FILTER (WHERE created_at > $1)::int AS today FROM confessions`, [Date.now() - 864e5]);
   const s = await one('SELECT COUNT(*)::int AS n FROM subscribers WHERE confirmed=1');
-  res.json({ ...c, subscribers: s.n, ai: !!process.env.ANTHROPIC_API_KEY, email: !!process.env.RESEND_API_KEY, settings: await allSettings() });
+  res.json({ ...c, subscribers: s.n, ai: !!(process.env.OPENAI_API_KEY || process.env.ANTHROPIC_API_KEY), email: !!(process.env.RESEND_API_KEY || (process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD)), settings: await allSettings() });
 }));
 app.post('/api/admin/settings', sec.requireAdmin, wrap(async (req, res) => {
   const b = req.body || {};
