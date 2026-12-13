@@ -1,7 +1,9 @@
 // spill. front-end — no trackers, no analytics, no cookies.
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-const LABEL = { crush: '💘 crush', tea: '☕ tea', rant: '😤 rant', wholesome: '🌱 wholesome', shoutout: '📣 shoutout' };
+const LABEL = { crush: 'Crush', tea: 'Tea', rant: 'Rant', shoutout: 'Shoutout' };
+const MAX_WORDS = 1000;
+const words = (t) => (t.match(/\S+/g) || []).length;
 const EMOJI = { fire: '🔥', cry: '😭', skull: '💀', heart: '❤️' };
 
 const store = {
@@ -26,21 +28,24 @@ function card(c) {
   const el = document.createElement('article');
   el.className = `note ${c.category}${c.pinned ? ' pinned' : ''}`;
   el.id = 'c' + c.id;
-  el.style.setProperty('--r', `${((c.id * 37) % 7) - 3}deg`);
 
   const meta = document.createElement('div');
   meta.className = 'meta';
-  const left = document.createElement('span');
-  left.innerHTML = `<span class="num"></span> · <span class="cat-l"></span>`;
-  left.querySelector('.num').textContent = (c.pinned ? '📌 ' : '') + '#' + c.id;
-  left.querySelector('.cat-l').textContent = LABEL[c.category] || c.category;
-  const time = document.createElement('span');
-  time.textContent = ago(c.created_at);
-  meta.append(left, time);
+  const cl = document.createElement('span'); cl.className = 'cat-l'; cl.textContent = LABEL[c.category] || c.category;
+  const num = document.createElement('span'); num.className = 'num'; num.textContent = '#' + c.id;
+  const time = document.createElement('span'); time.className = 'time'; time.textContent = ago(c.created_at);
+  meta.append(cl, num, time);
 
   const p = document.createElement('p');
   p.className = 'text' + (c.body.length > 220 ? ' long' : '');
   p.textContent = c.body; // textContent = no HTML injection possible
+  let readMore = null;
+  if (c.body.length > 700) {
+    p.classList.add('clamped');
+    readMore = document.createElement('button');
+    readMore.type = 'button'; readMore.className = 'readmore'; readMore.textContent = 'Read more';
+    readMore.onclick = () => { const open = p.classList.toggle('clamped'); readMore.textContent = open ? 'Read more' : 'Show less'; };
+  }
 
   const acts = document.createElement('div');
   acts.className = 'acts';
@@ -60,7 +65,9 @@ function card(c) {
   more.onclick = (ev) => { ev.stopPropagation(); openMenu(el, c.id); };
   acts.append(more);
 
-  el.append(meta, p, acts);
+  el.append(meta, p);
+  if (readMore) el.append(readMore);
+  el.append(acts);
   return el;
 }
 
@@ -69,18 +76,18 @@ function openMenu(el, id) {
   const m = document.createElement('div');
   m.className = 'menu';
   const share = document.createElement('button');
-  share.textContent = '🔗 Copy link';
+  share.textContent = 'Copy link';
   share.onclick = async () => {
     const url = `${location.origin}/?c=${id}`;
-    try { if (navigator.share) await navigator.share({ url, title: `spill. #${id}` }); else await navigator.clipboard.writeText(url); share.textContent = '✓ Copied'; } catch {}
+    try { if (navigator.share) await navigator.share({ url, title: `spill. #${id}` }); else await navigator.clipboard.writeText(url); share.textContent = 'Copied'; } catch {}
     setTimeout(closeMenus, 700);
   };
   const report = document.createElement('button');
-  report.textContent = '🚩 Report';
+  report.textContent = 'Report';
   report.onclick = async () => {
     if (!confirm('Report this confession? 3 reports takes it down until a moderator checks it.')) return;
     await api(`/api/confessions/${id}/report`, {});
-    report.textContent = '✓ Reported'; setTimeout(closeMenus, 700);
+    report.textContent = 'Reported'; setTimeout(closeMenus, 700);
   };
   m.append(share, report);
   el.append(m);
@@ -135,16 +142,26 @@ function toast(el, msg, kind) {
 
 // composer
 $$('.cat').forEach((b) => b.onclick = () => { $$('.cat').forEach((x) => x.classList.remove('on')); b.classList.add('on'); category = b.dataset.cat; });
-$('#body').addEventListener('input', (e) => { $('#count').textContent = `${e.target.value.length}/500`; });
+$('#body').addEventListener('keydown', (e) => {
+  // Enter posts, Shift+Enter adds a new line (and don't fire mid-typing in IME keyboards)
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#composer').requestSubmit(); }
+});
+$('#body').addEventListener('input', (e) => {
+  const n = words(e.target.value);
+  $('#count').textContent = `${n} / ${MAX_WORDS} words`;
+  $('#count').classList.toggle('over', n > MAX_WORDS);
+  e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 420) + 'px';
+});
 $('#composer').onsubmit = async (e) => {
   e.preventDefault();
   const body = $('#body').value.trim();
-  if (!body) return;
-  const btn = $('#send'); btn.disabled = true; btn.textContent = 'Spilling…';
+  if (!body || $('#send').disabled) return;
+  if (words(body) > MAX_WORDS) return toast($('#toast'), `Keep it under ${MAX_WORDS} words.`, 'bad');
+  const btn = $('#send'); btn.disabled = true; btn.textContent = 'Posting…';
   const { ok, status, data } = await api('/api/confessions', { body, category, website: $('#website').value });
-  btn.disabled = false; btn.textContent = 'Spill it ☕';
+  btn.disabled = false; btn.textContent = 'Post';
   if (status === 429 || !data.status) return toast($('#toast'), data.error || data.message || 'Something went wrong.', 'bad');
-  if (data.status === 'live') { $('#body').value = ''; $('#count').textContent = '0/500'; toast($('#toast'), data.message, 'ok'); state.sort = 'new'; load(); meta(); }
+  if (data.status === 'live') { $('#body').value = ''; $('#count').textContent = `0 / ${MAX_WORDS} words`; $('#body').style.height = ''; toast($('#toast'), data.message, 'ok'); state.sort = 'new'; load(); meta(); }
   else if (data.status === 'held') { $('#body').value = ''; toast($('#toast'), data.message, 'warn'); }
   else toast($('#toast'), data.message || data.error, 'bad');
 };
@@ -187,3 +204,10 @@ if (!store.get('spill_seen_rules', false)) { setTimeout(() => $('#rules').showMo
   }
 })();
 setInterval(meta, 30000);
+
+// light / dark toggle
+$('#themeBtn').onclick = () => {
+  const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  try { localStorage.setItem('spill_theme', next); } catch {}
+};

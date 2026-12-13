@@ -1,11 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB020"/><stop offset=".5" stop-color="#FF4FA3"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs><rect width="128" height="128" rx="30" fill="#140F24"/><g transform="translate(18 6)">
-  <g transform="translate(6 4)">
-    <g transform="rotate(-22 52 46)">
-      <path d="M14 22 h64 a4 4 0 0 1 4 4 v14 c0 22 -16 38 -36 38 s-36 -16 -36 -38 v-14 a4 4 0 0 1 4 -4z" fill="url(#g1)"/>
-      <path d="M82 32 h6 a13 13 0 0 1 0 26 h-8" fill="none" stroke="url(#g1)" stroke-width="7" stroke-linecap="round"/>
-      <ellipse cx="46" cy="25" rx="30" ry="5" fill="#2A1745" opacity=".55"/>
-      <path d="M26 46 q6 10 16 12" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".55"/>
-    </g>
-    <path d="M8 36 C2 50 6 62 14 80" fill="none" stroke="#FF4FA3" stroke-width="6.5" stroke-linecap="round"/>
-    <path d="M14 112 C-5 99 -5 82 6 80 C10.5 79.3 13 82 14 85 C15 82 17.5 79.3 22 80 C33 82 33 99 14 112Z" fill="#FF4FA3"/>
-  </g></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 70 70"><rect width="70" height="70" rx="16" fill="#1A1226"/><g transform="translate(4 2)"><g transform="rotate(-16 30 30)">
+  <path d="M8 16 H50 V30 C50 42 41 50 29 50 C17 50 8 42 8 30 Z" fill="#C9A24E"/>
+  <path d="M50 21 H54 C59.5 21 62 24.5 62 28.5 C62 33 58.5 36 54 36 H49" fill="none" stroke="#C9A24E" stroke-width="5" stroke-linecap="round"/>
+  <path d="M4 16 H54" stroke="#F3EBDD" stroke-width="4" stroke-linecap="round"/>
+</g>
+<path d="M9 44 C9 44 3 52 3 56.5 C3 60 5.7 62.5 9 62.5 C12.3 62.5 15 60 15 56.5 C15 52 9 44 9 44 Z" fill="#C9A24E"/></g></svg>

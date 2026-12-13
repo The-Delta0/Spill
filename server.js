@@ -24,11 +24,13 @@ const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', true); // Vercel puts the visitor IP in x-forwarded-for
 app.use(sec.headers);
-app.use(express.json({ limit: '8kb' }));
+app.use(express.json({ limit: '32kb' }));
 
-const CATEGORIES = ['crush', 'tea', 'rant', 'wholesome', 'shoutout'];
+const CATEGORIES = ['crush', 'tea', 'rant', 'shoutout'];
 const REACTIONS = { fire: 'r_fire', cry: 'r_cry', skull: 'r_skull', heart: 'r_heart' };
-const MAX_LEN = 500;
+const MAX_WORDS = 1000;
+const MAX_LEN = 7000; // characters, safety cap (~1000 words)
+const wordCount = (t) => (t.match(/\S+/g) || []).length;
 const round5 = () => Math.floor(Date.now() / 3e5) * 3e5; // timestamps fuzzed to 5 min
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
@@ -74,11 +76,11 @@ app.get('/api/meta', wrap(async (req, res) => {
 
 app.post('/api/confessions', sec.limit('post', Number(process.env.POST_LIMIT || 5), 10 * 6e4), wrap(async (req, res) => {
   const settings = await allSettings();
-  if (settings.posting_open !== '1') return res.status(403).json({ error: 'Posting is paused right now. Come back soon 👀' });
+  if (settings.posting_open !== '1') return res.status(403).json({ error: 'Posting is paused right now.' });
   const body = String(req.body?.body || '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
   const category = CATEGORIES.includes(req.body?.category) ? req.body.category : 'tea';
-  if (body.length > MAX_LEN) return res.status(400).json({ error: `Keep it under ${MAX_LEN} characters.` });
-  if (req.body?.website) return res.json({ status: 'live', message: 'Spilled ☕' }); // honeypot: bots fill hidden fields
+  if (wordCount(body) > MAX_WORDS || body.length > MAX_LEN) return res.status(400).json({ error: `Keep it under ${MAX_WORDS} words.` });
+  if (req.body?.website) return res.json({ status: 'live', message: 'Posted.' }); // honeypot: bots fill hidden fields
 
   const h = fingerprint(body);
   const dup = await one('SELECT 1 AS x FROM confessions WHERE h=$1 AND created_at > $2', [h, Date.now() - 864e5]);
@@ -121,13 +123,13 @@ app.post('/api/subscribe', sec.limit('sub', 5, 36e5), wrap(async (req, res) => {
   if (!existing) await q('INSERT INTO subscribers(email, token, created_at) VALUES($1,$2,$3)', [email, token, Date.now()]);
   if (!existing?.confirmed) await sendConfirmation(email, token).catch((e) => console.error(e));
   // Same answer either way, so nobody can test whether someone else is subscribed.
-  res.json({ ok: true, message: 'Check your inbox to confirm 📬' });
+  res.json({ ok: true, message: 'Check your inbox to confirm.' });
 }));
 
 const page = (title, msg) => `<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><title>${title}</title><link rel=stylesheet href="/styles.css"><body class="simple"><main class="simple-card"><img src="/logo.svg" alt="spill." width="180"><h1>${title}</h1><p>${msg}</p><a class="btn" href="/">Back to the wall</a></main></body>`;
 app.get('/api/confirm', wrap(async (req, res) => {
   const r = await q('UPDATE subscribers SET confirmed=1 WHERE token=$1 RETURNING id', [String(req.query.t || '')]);
-  res.send(r.length ? page('You’re in 💌', 'You’ll get an email whenever new confessions drop.') : page('Link expired', 'Try subscribing again from the wall.'));
+  res.send(r.length ? page('You’re subscribed', 'You’ll get an email whenever new confessions drop.') : page('Link expired', 'Try subscribing again from the wall.'));
 }));
 app.get('/api/unsubscribe', wrap(async (req, res) => {
   await q('DELETE FROM subscribers WHERE token=$1', [String(req.query.t || '')]);
