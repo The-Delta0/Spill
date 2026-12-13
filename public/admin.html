@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>spill. — mod panel</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/admin.css">
+  <script src="/admin.js" defer></script>
+</head>
+<body>
+  <section id="login" class="login" hidden>
+    <form id="loginForm" class="simple-card">
+      <img src="/logo.svg" alt="spill." width="220">
+      <h1>mod panel</h1>
+      <input id="u" autocomplete="username" placeholder="Username" required>
+      <input id="p" type="password" autocomplete="current-password" placeholder="Password" required>
+      <button class="primary" type="submit">Log in</button>
+      <p id="loginErr" class="err"></p>
+    </form>
+  </section>
+
+  <section id="panel" hidden>
+    <header class="top">
+      <img src="/wordmark.svg" alt="spill." height="36"><span class="badge">MOD</span>
+      <a class="ghost viewwall" href="/" target="_blank">View wall ↗</a>
+      <button class="ghost" id="logout">Log out</button>
+    </header>
+    <main>
+      <div class="stats" id="stats"></div>
+
+      <div class="layout">
+        <div>
+          <div class="tabs" id="tabs">
+            <button class="on" data-s="held">⏳ Needs review</button>
+            <button data-s="live">✅ Live</button>
+            <button data-s="rejected">🚫 Blocked by bot</button>
+          </div>
+          <input id="q" class="search" placeholder="Search confessions…">
+          <div id="list" class="list"></div>
+        </div>
+
+        <aside class="settings">
+          <h3>Controls</h3>
+          <label class="toggle"><input type="checkbox" id="approval"> <span>Approval mode<small>Every post waits for you before going live. Use during drama.</small></span></label>
+          <label class="toggle"><input type="checkbox" id="open"> <span>Posting open<small>Turn off to freeze the wall (exams, incidents).</small></span></label>
+          <h3>Extra banned words</h3>
+          <textarea id="banned" rows="5" placeholder="comma, separated, words"></textarea>
+          <button class="primary" id="saveSettings">Save</button>
+          <p id="saved" class="muted"></p>
+          <h3>Status</h3>
+          <p class="muted" id="services"></p>
+        </aside>
+      </div>
+    </main>
+  </section>
+</body>
+</html>

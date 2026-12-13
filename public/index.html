@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>spill. — anonymous confessions</title>
+  <meta name="description" content="Anonymous crush & tea confessions. No accounts. No names. Just spill.">
+  <meta name="theme-color" content="#0E0B1A">
+  <meta property="og:title" content="spill. — anonymous confessions">
+  <meta property="og:description" content="Anonymous crushes, tea & shoutouts. Spill yours.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <a href="/" class="brand"><img src="/wordmark.svg" alt="spill." height="44"></a>
+    <div class="counter"><span class="dot"></span><b id="total">—</b>&nbsp;confessions spilled</div>
+    <button class="ghost" id="rulesBtn" type="button">Rules</button>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>say it.<br><span class="grad">nobody will know.</span></h1>
+      <p class="sub">Crushes, tea, rants & shoutouts. No accounts. No names. No trace.</p>
+    </section>
+
+    <form class="composer" id="composer" autocomplete="off">
+      <textarea id="body" maxlength="500" rows="4" placeholder="spill something… (e.g. “to the girl in 11B who lent me a pen in chem — I still have it 🫣”)"></textarea>
+      <input type="text" name="website" id="website" class="hp" tabindex="-1" aria-hidden="true">
+      <div class="cats" role="radiogroup" aria-label="Category">
+        <button type="button" class="cat on" data-cat="crush">💘 Crush</button>
+        <button type="button" class="cat" data-cat="tea">☕ Tea</button>
+        <button type="button" class="cat" data-cat="rant">😤 Rant</button>
+        <button type="button" class="cat" data-cat="wholesome">🌱 Wholesome</button>
+        <button type="button" class="cat" data-cat="shoutout">📣 Shoutout</button>
+      </div>
+      <div class="row">
+        <span class="anon">🔒 100% anonymous — we don’t save IPs, accounts or devices</span>
+        <span class="count" id="count">0/500</span>
+        <button class="primary" id="send" type="submit">Spill it ☕</button>
+      </div>
+      <p class="toast" id="toast" role="status" hidden></p>
+    </form>
+
+    <nav class="filters">
+      <div class="chips" id="filters">
+        <button class="chip on" data-f="">All</button>
+        <button class="chip" data-f="crush">💘 Crush</button>
+        <button class="chip" data-f="tea">☕ Tea</button>
+        <button class="chip" data-f="rant">😤 Rant</button>
+        <button class="chip" data-f="wholesome">🌱 Wholesome</button>
+        <button class="chip" data-f="shoutout">📣 Shoutout</button>
+      </div>
+      <div class="sort">
+        <button class="on" data-s="new">New</button><button data-s="hot">🔥 Hot</button>
+      </div>
+    </nav>
+
+    <button class="newpill" id="newpill" hidden>↑ new confessions</button>
+    <section class="wall" id="wall" aria-live="polite"></section>
+    <div class="more"><button class="ghost" id="more" hidden>Load more</button></div>
+    <p class="empty" id="empty" hidden>No confessions here yet. Be the first to spill 👀</p>
+
+    <section class="subscribe" id="subscribe">
+      <div>
+        <h2>never miss the tea 🍵</h2>
+        <p>Get a notification whenever someone posts a confession.</p>
+      </div>
+      <form id="subForm" class="subrow">
+        <input type="email" id="email" required placeholder="your@email.com" aria-label="Email">
+        <button class="primary" type="submit">Notify me</button>
+      </form>
+      <small>Your email is stored separately from confessions and never shown. One click to unsubscribe.</small>
+      <p class="toast" id="subToast" role="status" hidden></p>
+    </section>
+  </main>
+
+  <footer>
+    <img src="/favicon.svg" width="28" alt="">
+    <p>spill. is student-run and not an official school page.<br>Be kind. Real names + mean stuff = deleted.</p>
+  </footer>
+
+  <dialog id="rules">
+    <h2>wall rules ☕</h2>
+    <ul>
+      <li>💘 Crushes, tea, rants, shoutouts — all welcome.</li>
+      <li>🙈 First names or initials only. No full names, @handles or phone numbers.</li>
+      <li>🌶️ Flirty is fine. Explicit isn’t.</li>
+      <li>🚫 No bullying, threats, hate, or spreading private stuff about someone.</li>
+      <li>🤖 A bot checks every post. Some go to a human first.</li>
+      <li>🚩 3 reports takes a post down until it’s reviewed.</li>
+      <li>💛 Going through something heavy? Talk to someone you trust or your school counsellor.</li>
+    </ul>
+    <form method="dialog"><button class="primary">Got it</button></form>
+  </dialog>
+</body>
+</html>
