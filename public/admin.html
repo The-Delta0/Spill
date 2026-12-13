@@ -25,7 +25,7 @@
 
   <section id="panel" hidden>
     <header class="top">
-      <img src="/wordmark.svg" alt="spill." height="36"><span class="badge">MOD</span>
+      <img src="/logo-dark.svg" alt="spill." height="36"><span class="badge">MOD</span>
       <a class="ghost viewwall" href="/" target="_blank">View wall ↗</a>
       <button class="ghost" id="logout">Log out</button>
     </header>
@@ -38,12 +38,18 @@
             <button class="on" data-s="held">⏳ Needs review</button>
             <button data-s="live">✅ Live</button>
             <button data-s="rejected">🚫 Blocked by bot</button>
+            <button data-s="comments">💬 Comments</button>
           </div>
           <input id="q" class="search" placeholder="Search confessions…">
           <div id="list" class="list"></div>
         </div>
 
         <aside class="settings">
+          <h3>Notes on the wall</h3>
+          <p class="muted">Shows at the top of the wall from “the admin dude”. Newest 5 are shown.</p>
+          <textarea id="noteBody" rows="3" placeholder="yo guys i need some tea"></textarea>
+          <button class="primary" id="addNote">Post note</button>
+          <div id="noteList" class="note-list"></div>
           <h3>Controls</h3>
           <label class="toggle"><input type="checkbox" id="approval"> <span>Approval mode<small>Every post waits for you before going live. Use during drama.</small></span></label>
           <label class="toggle"><input type="checkbox" id="open"> <span>Posting open<small>Turn off to freeze the wall (exams, incidents).</small></span></label>

@@ -11,7 +11,8 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
 };
 let reacted = store.get('spill_reacted', {});
-let state = { cat: '', sort: 'new', oldest: null, latest: 0 };
+let state = { cat: '', sort: 'new', oldest: null, latest: '' };
+let isAdmin = false;
 let category = 'crush';
 
 function ago(ts) {
@@ -32,9 +33,10 @@ function card(c) {
   const meta = document.createElement('div');
   meta.className = 'meta';
   const cl = document.createElement('span'); cl.className = 'cat-l'; cl.textContent = LABEL[c.category] || c.category;
-  const num = document.createElement('span'); num.className = 'num'; num.textContent = '#' + c.id;
   const time = document.createElement('span'); time.className = 'time'; time.textContent = ago(c.created_at);
-  meta.append(cl, num, time);
+  meta.append(cl);
+  if (c.pinned) { const pin = document.createElement('span'); pin.className = 'pin-l'; pin.textContent = 'Pinned'; meta.append(pin); }
+  meta.append(time);
 
   const p = document.createElement('p');
   p.className = 'text' + (c.body.length > 220 ? ' long' : '');
@@ -60,15 +62,98 @@ function card(c) {
     b.onclick = () => react(c.id, k, b, e);
     acts.append(b);
   }
+  const cbtn = document.createElement('button');
+  cbtn.className = 're cbtn'; cbtn.type = 'button';
+  const setCount = (n) => { c.comments = n; cbtn.textContent = n ? `💬 ${n}` : '💬 Comment'; };
+  setCount(c.comments || 0);
+  acts.append(cbtn);
   const more = document.createElement('button');
   more.className = 'more-btn'; more.type = 'button'; more.textContent = '⋯'; more.setAttribute('aria-label', 'More');
   more.onclick = (ev) => { ev.stopPropagation(); openMenu(el, c.id); };
   acts.append(more);
 
+  const thread = document.createElement('div');
+  thread.className = 'thread'; thread.hidden = true;
+  cbtn.onclick = () => {
+    thread.hidden = !thread.hidden;
+    cbtn.classList.toggle('on', !thread.hidden);
+    if (!thread.hidden && !thread.dataset.loaded) openThread(c, thread, setCount);
+  };
+
   el.append(meta, p);
   if (readMore) el.append(readMore);
-  el.append(acts);
+  el.append(acts, thread);
   return el;
+}
+
+function commentEl(k) {
+  const d = document.createElement('div');
+  d.className = 'cmt' + (k.admin ? ' admin' : '');
+  const who = document.createElement('div'); who.className = 'cmt-who';
+  const name = document.createElement('span'); name.textContent = k.admin ? 'the admin dude' : 'anonymous';
+  if (k.admin) name.className = 'admin-badge';
+  const t = document.createElement('span'); t.className = 'cmt-time'; t.textContent = ago(k.created_at);
+  who.append(name, t);
+  const b = document.createElement('p'); b.className = 'cmt-body'; b.textContent = k.body;
+  d.append(who, b);
+  return d;
+}
+
+async function openThread(c, thread, setCount) {
+  thread.dataset.loaded = '1';
+  const list = document.createElement('div'); list.className = 'cmt-list';
+  list.innerHTML = '<p class="cmt-empty">Loading…</p>';
+  const form = document.createElement('form'); form.className = 'cmt-form';
+  const input = document.createElement('textarea');
+  input.rows = 1; input.maxLength = 2500;
+  input.placeholder = isAdmin ? 'Comment as the admin dude…' : 'Add an anonymous comment…';
+  const send = document.createElement('button'); send.className = 'post small'; send.type = 'submit'; send.textContent = 'Reply';
+  const msg = document.createElement('p'); msg.className = 'toast'; msg.hidden = true;
+  form.append(input, send);
+  thread.append(list, form, msg);
+
+  const render = (rows) => {
+    list.replaceChildren(...rows.map(commentEl));
+    if (!rows.length) list.innerHTML = '<p class="cmt-empty">No comments yet.</p>';
+  };
+  const { data } = await api(`/api/confessions/${c.id}/comments`);
+  render(Array.isArray(data) ? data : []);
+
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); }
+  });
+  input.addEventListener('input', () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 200) + 'px'; });
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const body = input.value.trim();
+    if (!body || send.disabled) return;
+    send.disabled = true;
+    const r = await api(`/api/confessions/${c.id}/comments`, { body });
+    send.disabled = false;
+    if (r.data.status === 'live') {
+      input.value = ''; input.style.height = '';
+      const res = await api(`/api/confessions/${c.id}/comments`);
+      if (Array.isArray(res.data)) { render(res.data); setCount(res.data.length); }
+      toast(msg, r.data.message, 'ok');
+    } else if (r.data.status === 'held') { input.value = ''; toast(msg, r.data.message, 'warn'); }
+    else toast(msg, r.data.message || r.data.error || 'Something went wrong.', 'bad');
+  };
+}
+
+async function loadNotes() {
+  const { data } = await api('/api/notes');
+  const box = $('#notes');
+  if (!Array.isArray(data) || !data.length) { box.hidden = true; return; }
+  box.replaceChildren(...data.map((n) => {
+    const d = document.createElement('div'); d.className = 'note-admin';
+    const who = document.createElement('div'); who.className = 'cmt-who';
+    const name = document.createElement('span'); name.className = 'admin-badge'; name.textContent = 'the admin dude';
+    const t = document.createElement('span'); t.className = 'cmt-time'; t.textContent = ago(n.created_at);
+    who.append(name, t);
+    const b = document.createElement('p'); b.textContent = n.body;
+    d.append(who, b); return d;
+  }));
+  box.hidden = false;
 }
 
 function openMenu(el, id) {
@@ -79,7 +164,7 @@ function openMenu(el, id) {
   share.textContent = 'Copy link';
   share.onclick = async () => {
     const url = `${location.origin}/?c=${id}`;
-    try { if (navigator.share) await navigator.share({ url, title: `spill. #${id}` }); else await navigator.clipboard.writeText(url); share.textContent = 'Copied'; } catch {}
+    try { if (navigator.share) await navigator.share({ url, title: 'spill.' }); else await navigator.clipboard.writeText(url); share.textContent = 'Copied'; } catch {}
     setTimeout(closeMenus, 700);
   };
   const report = document.createElement('button');
@@ -129,8 +214,9 @@ async function meta() {
   const { data } = await api('/api/meta');
   if (!data.total && data.total !== 0) return;
   $('#total').textContent = data.total.toLocaleString();
-  if (state.latest && data.latest > state.latest && window.scrollY > 300) $('#newpill').hidden = false;
-  else if (state.latest && data.latest > state.latest && state.sort === 'new' && !state.cat) load();
+  const changed = state.latest && data.latest && data.latest !== state.latest;
+  if (changed && window.scrollY > 300) $('#newpill').hidden = false;
+  else if (changed && state.sort === 'new' && !state.cat) load();
   state.latest = data.latest;
   if (!data.posting_open) { $('#send').disabled = true; $('#send').textContent = 'Posting paused'; }
 }
@@ -189,14 +275,16 @@ $('#subForm').onsubmit = async (e) => {
 $('#rulesBtn').onclick = () => $('#rules').showModal();
 if (!store.get('spill_seen_rules', false)) { setTimeout(() => $('#rules').showModal(), 900); store.set('spill_seen_rules', true); }
 
-// deep link ?c=123
+// deep link ?c=<code>
 (async () => {
+  api('/api/me').then(({ data }) => { isAdmin = !!data.admin; if (isAdmin) $('#adminBar').hidden = false; }).catch(() => {});
+  loadNotes();
   await load(); await meta();
-  const id = new URLSearchParams(location.search).get('c');
+  const id = (new URLSearchParams(location.search).get('c') || '').replace(/[^A-Za-z0-9_-]/g, '');
   if (id) {
-    let el = $('#c' + Number(id));
+    let el = document.getElementById('c' + id);
     if (!el) {
-      const { ok, data } = await api('/api/confessions/' + Number(id));
+      const { ok, data } = await api('/api/confessions/' + id);
       if (ok) { el = card(data); $('#wall').prepend(el); }
     }
     el?.scrollIntoView({ behavior: 'smooth', block: 'center' });

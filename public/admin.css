@@ -38,3 +38,10 @@
 .none { color: var(--muted); padding: 30px; text-align: center; }
 @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } .settings { position: static; } }
 .viewwall { margin-left: auto; text-decoration: none; color: var(--text); }
+
+.note-list { display: grid; gap: 8px; }
+.note-list .nl { background: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 14px; display: flex; gap: 8px; align-items: flex-start; }
+.note-list .nl p { margin: 0; flex: 1; white-space: pre-wrap; overflow-wrap: anywhere; }
+.note-list .nl button { background: none; border: 0; color: #FF9CCB; font-size: 13px; }
+.item .on-post { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.item .admin-c { color: #FFD36E; font-weight: 700; }

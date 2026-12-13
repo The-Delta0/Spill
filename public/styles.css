@@ -127,7 +127,7 @@ button { cursor: pointer; }
 .note.shoutout { --c: var(--shoutout); --s: var(--shoutout-soft); }
 .note.pinned { border-color: var(--gold); }
 .note { border-left: 3px solid var(--c); }
-.note.pinned .num::after { content: ' · Pinned'; color: var(--gold); font-weight: 600; }
+.pin-l { color: var(--gold); font-weight: 600; font-size: 12px; }
 .note.flash { box-shadow: 0 0 0 3px var(--accent-soft); }
 .meta { display: flex; gap: 10px; align-items: center; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
 .meta .cat-l { background: var(--s); color: var(--c); font-weight: 600; font-size: 12px; padding: 2px 9px; border-radius: 999px; }
@@ -146,6 +146,30 @@ button { cursor: pointer; }
 .menu button:hover { background: var(--bg); }
 .more { text-align: center; padding: 18px 0; }
 .empty { text-align: center; color: var(--muted); padding: 40px 0; }
+
+/* comments */
+.re.cbtn.on { background: var(--accent-soft); color: var(--ink); }
+.thread { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.cmt-list { display: grid; gap: 10px; }
+.cmt { padding: 10px 12px; border-radius: 10px; background: var(--bg); }
+.cmt.admin { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--gold); }
+.cmt-who { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.cmt-time { margin-left: auto; }
+.cmt-body { margin: 0; font: 16px/1.45 var(--serif); white-space: pre-wrap; overflow-wrap: anywhere; }
+.cmt-empty { margin: 0; color: var(--muted); font-size: 14px; }
+.admin-badge { color: var(--gold); font-weight: 700; letter-spacing: .02em; }
+.admin-badge::before { content: '★ '; }
+.cmt-form { display: flex; gap: 8px; align-items: flex-end; margin-top: 10px; }
+.cmt-form textarea { flex: 1; resize: none; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; outline: 0; font: 15px/1.4 var(--sans); max-height: 200px; }
+.cmt-form textarea:focus { border-color: var(--gold); }
+.post.small { padding: 7px 14px; font-size: 13px; }
+
+/* notes from the admin dude */
+.notes { display: grid; gap: 10px; margin: 0 0 18px; }
+.note-admin { background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--gold); border-radius: 12px; padding: 12px 16px; }
+.note-admin p { margin: 0; font: 17px/1.45 var(--serif); white-space: pre-wrap; overflow-wrap: anywhere; }
+.admin-bar { margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+.admin-bar a { color: var(--gold); }
 
 /* subscribe */
 .subscribe { margin: 40px 0 10px; padding: 24px; background: var(--panel); color: var(--panel-ink); border-radius: 16px; border-top: 3px solid var(--gold); }
